@@ -4,10 +4,9 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
-// GitHub Pages는 https://<user>.github.io/<repo>/ 하위 경로로 서빙되므로
-// CI(GitHub Actions)에서 빌드할 때만 base를 저장소 이름으로 바꾼다.
-// 로컬 `npm run dev` / `npm run preview`는 그대로 '/'를 사용한다.
-const base = process.env.GITHUB_ACTIONS ? '/Skala-vue/' : '/'
+// Vercel은 도메인 루트로 서빙하므로 base는 '/'.
+// GitHub Pages처럼 하위 경로(/<repo>/)로 서빙하는 호스트를 쓸 경우에만 base 변경이 필요하다.
+const base = '/'
 
 // https://vite.dev/config/
 export default defineConfig({

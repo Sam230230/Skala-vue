@@ -5,7 +5,7 @@ SKALA Full-Stack Engineering / Frontend framework: Vue.js 실습 과제 저장�
 도시별 날씨 조회 실습에서 시작해, 캘거리시 공공 테니스 코트 57곳의 현재 강수 여부를
 확인하는 SPA로 확장했다.
 
-- Live Demo: https://sam230230.github.io/Skala-vue/
+- Live Demo: https://skala-vue.vercel.app/
 - Repository: https://github.com/Sam230230/Skala-vue
 
 ## 만들게 된 배경
@@ -47,7 +47,7 @@ SKALA Full-Stack Engineering / Frontend framework: Vue.js 실습 과제 저장�
 ## 기술 스택
 
 Vue 3 (Composition API, `<script setup>`) / Vite 8 / Vue Router 5 / Pinia 3 /
-Axios / Element Plus 2 / ESLint 10 + oxlint + Prettier / GitHub Actions + GitHub Pages
+Axios / Element Plus 2 / ESLint 10 + oxlint + Prettier / Vercel
 
 외부 API: OpenWeatherMap `/weather`, `/air_pollution` (키 필요), REST Countries `/v3.1/alpha` (키 불필요)
 
@@ -64,8 +64,8 @@ npm run build             # 프로덕션 빌드
 npm run lint              # 린트
 ```
 
-`.env` 는 `.gitignore` 에 포함되어 커밋되지 않는다. 배포 빌드에서는 GitHub Actions
-Secret(`VITE_OWM_API_KEY`)으로 주입된다.
+`.env` 는 `.gitignore` 에 포함되어 커밋되지 않는다. 배포 빌드에서는 Vercel 프로젝트의
+Environment Variables 에 등록한 `VITE_OWM_API_KEY` 가 주입된다.
 
 ---
 
@@ -163,7 +163,7 @@ Secret(`VITE_OWM_API_KEY`)으로 주입된다.
 → `v-if="!city"` 분기를 추가해 `City not found.` 를 출력하도록 했다.
 
 **발생한 문제 2** — history 모드는 정적 호스팅에서 `/courts` 를 직접 열거나 새로고침하면 서버에 해당 경로 파일이 없어 404 를 반환한다.
-→ 배포 단계에서 `dist/index.html` 을 `dist/404.html` 로 복사해, 존재하지 않는 경로 요청에도 SPA 진입점이 응답하도록 했다 (10단원 참고).
+→ 배포 단계에서 `dist/index.html` 을 `dist/404.html` 로 복사해, 존재하지 않는 경로 요청에도 SPA 진입점이 응답하도록 처리했다. 최종적으로는 Vercel 의 rewrites 로 대체했다 (10단원 참고).
 
 ## 7. Pinia
 
@@ -213,21 +213,42 @@ Secret(`VITE_OWM_API_KEY`)으로 주입된다.
 
 ## 10. Vite Build & Deployment
 
-**커스터마이징** — GitHub Actions 로 빌드 후 GitHub Pages 배포. API 키는 Secret 으로 주입.
+**커스터마이징** — Vercel 과 GitHub 저장소를 연결해 push 시 자동 빌드/배포. API 키는 Vercel 환경 변수로 주입. SPA 라우팅을 위한 rewrites 설정.
 
 **구현 방법**
-- `.github/workflows/deploy.yml`: `npm ci` → `npm run build` → `configure-pages` → `upload-pages-artifact` → `deploy-pages`
-- `main` 브랜치 push 시 자동 실행
-- 빌드 후 `cp dist/index.html dist/404.html` 단계로 SPA fallback 생성
+- Vercel 에서 GitHub 저장소를 import. Framework Preset `Vue.js`, Build Command `npm run build`, Output Directory `dist` 로 배포
+- Settings > Environment Variables 에 `VITE_OWM_API_KEY` 등록 (Production / Preview / Development)
+- `vercel.json` 에 rewrites 규칙 추가
 
-**발생한 문제 1** — GitHub Pages 는 `https://<user>.github.io/<repo>/` 하위 경로로 서빙되므로, `base` 가 `/` 이면 빌드 결과의 asset 경로가 도메인 루트를 가리켜 화면이 비어 보인다. 반대로 `base` 를 `/Skala-vue/` 로 고정하면 로컬 `npm run dev` 경로가 어긋난다.
-→ `const base = process.env.GITHUB_ACTIONS ? '/Skala-vue/' : '/'` 로 환경에 따라 분기했다.
+```json
+{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
+```
 
-**발생한 문제 2** — 위 수정 후 `npm run lint` 에서 `vite.config.js` 의 `'process' is not defined (no-undef)` 가 발생했다. ESLint flat config 에 브라우저 전역만 등록되어 있었다.
-→ `eslint.config.js` 에 `files: ['vite.config.js', 'eslint.config.js']` 와 `globals.node` 를 적용하는 블록을 추가했다.
+**발생한 문제 1** — 처음에는 GitHub Pages 로 배포했다. Pages 는 `https://<user>.github.io/<repo>/`
+하위 경로로 서빙하므로 `base` 가 `/` 이면 빌드 결과의 asset 경로가 도메인 루트를 가리켜
+화면이 비어 보인다. `base` 를 `/Skala-vue/` 로 고정하면 로컬 `npm run dev` 경로가 어긋난다.
+→ `process.env.GITHUB_ACTIONS` 로 환경을 분기해 처리했다. 이후 Vercel 로 전환하면서
+도메인 루트로 서빙되어 base 분기가 불필요해졌고, `base = '/'` 로 정리했다.
 
-**발생한 문제 3** — `.env` 는 커밋하지 않으므로 CI 빌드에서 `import.meta.env.VITE_OWM_API_KEY` 가 `undefined` 가 되어 API 가 401 을 반환한다.
-→ 저장소 Secret 에 `VITE_OWM_API_KEY` 를 등록하고, 워크플로 build 스텝의 `env` 로 전달했다.
+**발생한 문제 2** — 위 base 분기 코드 때문에 `npm run lint` 에서 `vite.config.js` 의
+`'process' is not defined (no-undef)` 가 발생했다. ESLint flat config 에 브라우저 전역만
+등록되어 있었다.
+→ `eslint.config.js` 에 `files: ['vite.config.js', 'eslint.config.js']` 와 `globals.node` 를
+적용하는 블록을 추가했다.
+
+**발생한 문제 3** — `.env` 는 커밋하지 않으므로 배포 빌드에서 `import.meta.env.VITE_OWM_API_KEY`
+가 `undefined` 가 되어 API 가 401 을 반환한다.
+→ Vercel 프로젝트의 Environment Variables 에 `VITE_OWM_API_KEY` 를 등록했다.
+Vite 는 빌드 시점에 `VITE_` 접두사 변수만 클라이언트 번들에 주입하므로 이름을 유지해야 한다.
+
+**발생한 문제 4** — history 모드 SPA 는 `/courts` 를 직접 열거나 새로고침할 때 해당 경로의
+정적 파일이 없어 404 가 반환된다.
+→ `vercel.json` 에 모든 경로를 `/index.html` 로 rewrite 하는 규칙을 추가했다. rewrites 는
+정적 파일 매칭에 실패한 요청에만 적용되므로 asset 요청에는 영향이 없다.
 
 ---
 
