@@ -5,7 +5,7 @@ SKALA Full-Stack Engineering / Frontend framework: Vue.js 실습 과제 저장�
 도시별 날씨 조회 실습에서 시작해, 캘거리시 공공 테니스 코트 57곳의 현재 강수 여부를
 확인하는 SPA로 확장했다.
 
-- Live Demo: https://skala-vue.vercel.app/
+- Live Demo: https://skala-vue-snowy-five.vercel.app/
 - Repository: https://github.com/Sam230230/Skala-vue
 
 ## 만들게 된 배경
@@ -249,6 +249,14 @@ Vite 는 빌드 시점에 `VITE_` 접두사 변수만 클라이언트 번들에 
 정적 파일이 없어 404 가 반환된다.
 → `vercel.json` 에 모든 경로를 `/index.html` 로 rewrite 하는 규칙을 추가했다. rewrites 는
 정적 파일 매칭에 실패한 요청에만 적용되므로 asset 요청에는 영향이 없다.
+
+**발생한 문제 5** — 프로젝트 이름을 `skala-vue` 로 지정했으나 `skala-vue.vercel.app` 은 이미
+다른 사용자가 선점한 도메인이었다. 해당 주소로 접속하면 다른 프로젝트가 열린다.
+→ Vercel 이 자동 할당한 `skala-vue-snowy-five.vercel.app` 을 배포 주소로 사용한다.
+
+**배포 후 확인** — `/courts` 직접 접근(rewrite 동작), 도시 목록 및 코트 강수 조회(API 키 주입),
+상세 페이지 AQI 표시를 확인했다. REST Countries 는 조회 시점에 503 을 반환했는데,
+`try/catch` 로 처리되어 국가 정보 줄만 렌더링되지 않고 나머지 화면은 정상 동작했다.
 
 ---
 
